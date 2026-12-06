@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhishGuard AI — Phishing Detection System</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:          #f0f4f8;
+      --surface:     #ffffff;
+      --surface2:    #f8fafc;
+      --border:      #e2e8f0;
+      --text1:       #0f172a;
+      --text2:       #475569;
+      --text3:       #94a3b8;
+      --cyan:        #0284c7;
+      --cyan-d:      #0369a1;
+      --cyan-light:  #e0f2fe;
+      --green:       #16a34a;
+      --green-light: #dcfce7;
+      --red:         #dc2626;
+      --red-light:   #fee2e2;
+      --orange:      #ea580c;
+      --shadow:      0 1px 3px rgba(0,0,0,0.08);
+      --shadow-md:   0 4px 16px rgba(0,0,0,0.08);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text1); }
+
+    /* Navbar */
+    .topbar { background: white; border-bottom: 1px solid var(--border); padding: 0.85rem 0; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow); }
+    .brand { font-size: 1.2rem; font-weight: 800; color: var(--cyan); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; }
+    .brand-badge { background: var(--cyan); color: white; border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+    .nav-a { font-weight: 500; font-size: 0.875rem; color: var(--text2); padding: 0.4rem 0.85rem; border-radius: 8px; text-decoration: none; transition: all 0.18s; }
+    .nav-a:hover, .nav-a.on { background: var(--cyan-light); color: var(--cyan); }
+    .btn-cta { background: var(--cyan); color: white; border: none; border-radius: 8px; padding: 0.4rem 1rem; font-weight: 600; font-size: 0.85rem; cursor: pointer; text-decoration: none; }
+    .btn-cta:hover { background: var(--cyan-d); color: white; }
+
+    /* Hero */
+    .hero { background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%); padding: 5rem 0 4rem; position: relative; overflow: hidden; }
+    .hero::before { content:''; position:absolute; inset:0; background-image: linear-gradient(rgba(255,255,255,0.03) 1px,transparent 1px), linear-gradient(90deg,rgba(255,255,255,0.03) 1px,transparent 1px); background-size:50px 50px; pointer-events:none; }
+    .hero-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #38bdf8; margin-bottom: 1rem; }
+    .hero-title { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 900; line-height: 1.1; color: white; margin-bottom: 1.25rem; }
+    .hero-title .hl { color: #38bdf8; }
+    .hero-sub { font-size: 1rem; color: #94a3b8; line-height: 1.7; max-width: 500px; margin-bottom: 2rem; }
+    .hero-btns { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .btn-hero-primary { background: #0284c7; color: white; border: none; border-radius: 10px; padding: 0.8rem 1.8rem; font-weight: 700; font-size: 0.95rem; cursor: pointer; text-decoration: none; transition: all 0.2s; }
+    .btn-hero-primary:hover { background: #0369a1; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(2,132,199,0.5); color: white; }
+    .btn-hero-outline { background: transparent; color: white; border: 1.5px solid rgba(255,255,255,0.25); border-radius: 10px; padding: 0.8rem 1.8rem; font-weight: 600; font-size: 0.95rem; cursor: pointer; text-decoration: none; transition: all 0.2s; }
+    .btn-hero-outline:hover { border-color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.06); color: white; }
+
+    /* Hero Stats */
+    .hero-stats { display: flex; gap: 2.5rem; margin-top: 2.5rem; flex-wrap: wrap; }
+    .hstat .num { font-size: 2rem; font-weight: 900; color: #38bdf8; line-height: 1; }
+    .hstat .lbl { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: #64748b; margin-top: 0.2rem; }
+
+    /* Terminal */
+    .terminal { background: #0d1117; border: 1px solid #30363d; border-radius: 12px; overflow: hidden; }
+    .term-bar { background: #161b22; padding: 0.7rem 1rem; display: flex; gap: 0.4rem; align-items: center; border-bottom: 1px solid #30363d; }
+    .term-dot { width: 11px; height: 11px; border-radius: 50%; }
+    .term-body { padding: 1.25rem 1.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.79rem; line-height: 1.9; color: #c9d1d9; }
+    .t-cyan   { color: #38bdf8; }
+    .t-green  { color: #4ade80; }
+    .t-red    { color: #f87171; }
+    .t-orange { color: #fb923c; }
+    .t-dim    { color: #6e7681; }
+
+    /* Quick Scan */
+    .scan-box { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; box-shadow: var(--shadow-md); margin-top: 2rem; }
+    .url-wrap { position: relative; }
+    .url-icon { position: absolute; left: 0.85rem; top: 50%; transform: translateY(-50%); color: var(--text3); }
+    .url-in { width: 100%; padding: 0.75rem 1rem 0.75rem 2.5rem; font-family: 'JetBrains Mono', monospace; font-size: 0.84rem; border: 1.5px solid var(--border); border-radius: 9px; background: white; color: var(--text1); outline: none; transition: all 0.2s; }
+    .url-in:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(2,132,199,0.1); }
+    .url-in::placeholder { color: var(--text3); }
+    .scan-btn { width: 100%; padding: 0.8rem; margin-top: 0.7rem; background: var(--cyan); color: white; border: none; border-radius: 9px; font-weight: 700; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+    .scan-btn:hover { background: var(--cyan-d); transform: translateY(-1px); }
+    .sample-urls { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .s-url { font-family: 'JetBrains Mono', monospace; font-size: 0.71rem; padding: 0.35rem 0.65rem; border: 1px solid var(--border); border-radius: 6px; color: var(--text2); cursor: pointer; background: var(--surface2); transition: all 0.15s; }
+    .s-url:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-light); }
+    .err-msg { display: none; margin-top: 0.6rem; padding: 0.55rem 0.8rem; background: var(--red-light); border: 1px solid #fecaca; border-radius: 7px; color: var(--red); font-size: 0.82rem; font-weight: 500; }
+
+    /* Section */
+    .section { padding: 4rem 0; }
+    .sec-label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: var(--cyan); margin-bottom: 0.6rem; }
+    .sec-title { font-size: 1.9rem; font-weight: 800; color: var(--text1); }
+    .sec-title span { color: var(--cyan); }
+
+    /* Feature Cards */
+    .feat-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; height: 100%; transition: all 0.2s; }
+    .feat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--cyan); }
+    .feat-icon { width: 48px; height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; margin-bottom: 0.9rem; }
+    .feat-icon.blue   { background: var(--cyan-light); }
+    .feat-icon.green  { background: var(--green-light); }
+    .feat-icon.red    { background: var(--red-light); }
+    .feat-icon.orange { background: #ffedd5; }
+    .feat-card h6 { font-weight: 700; font-size: 0.95rem; margin-bottom: 0.4rem; }
+    .feat-card p  { font-size: 0.84rem; color: var(--text2); margin: 0; line-height: 1.6; }
+
+    /* Stack Badges */
+    .stack-badge { padding: 0.4rem 1rem; border-radius: 100px; font-size: 0.78rem; font-weight: 600; border: 1.5px solid var(--border); color: var(--text2); background: white; }
+
+    /* Footer */
+    footer { background: #0f172a; color: #64748b; padding: 2rem 0; text-align: center; font-size: 0.8rem; }
+    footer span { color: #38bdf8; }
+
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="topbar">
+  <div class="container d-flex align-items-center justify-content-between">
+    <a class="brand" href="index.html">
+      <div class="brand-badge">🛡</div>
+      PhishGuard AI
+    </a>
+    <div class="d-flex gap-1 align-items-center">
+      <a class="nav-a on" href="index.html">Home</a>
+      <a class="nav-a" href="scanner.html">Scanner</a>
+      <a class="nav-a" href="dashboard.html">Dashboard</a>
+      <a class="btn-cta ms-2" href="scanner.html">🔍 Scan URL</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6" style="position:relative;z-index:1;">
+        <div class="hero-label">🔐 MCA Final Year Project — AI Cybersecurity</div>
+        <h1 class="hero-title">Detect <span class="hl">Phishing</span><br>Websites with AI</h1>
+        <p class="hero-sub">Real-time phishing URL detection powered by machine learning. Analyze URLs, extract features, score risk — all in under a second.</p>
+        <div class="hero-btns">
+          <a href="scanner.html" class="btn-hero-primary">🛡 Start Scanning</a>
+          <a href="dashboard.html" class="btn-hero-outline">📊 View Dashboard</a>
+        </div>
+        <div class="hero-stats">
+          <div class="hstat"><div class="num">98.2%</div><div class="lbl">Accuracy</div></div>
+          <div class="hstat"><div class="num">15+</div><div class="lbl">Features</div></div>
+          <div class="hstat"><div class="num">&lt;1s</div><div class="lbl">Detection</div></div>
+          <div class="hstat"><div class="num">3</div><div class="lbl">ML Models</div></div>
+        </div>
+      </div>
+      <div class="col-lg-6" style="position:relative;z-index:1;">
+        <div class="terminal">
+          <div class="term-bar">
+            <div class="term-dot" style="background:#ff5f57"></div>
+            <div class="term-dot" style="background:#febc2e"></div>
+            <div class="term-dot" style="background:#28c840"></div>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#6e7681;margin-left:0.5rem">phishguard ~ scan</span>
+          </div>
+          <div class="term-body">
+<span class="t-dim">$</span> <span class="t-cyan">phishguard</span> scan http://secure-paypal-login.net<br>
+<span class="t-dim">→ Extracting features... done (15 features)</span><br>
+<span class="t-dim">→ Running Random Forest classifier...</span><br>
+<span class="t-dim">→ Risk score calculated: 89%</span><br><br>
+<span class="t-dim">┌──────────────────────────────────────────┐</span><br>
+<span class="t-dim">│</span> <span class="t-orange">⚠ SCAN RESULT</span><br>
+<span class="t-dim">├──────────────────────────────────────────┤</span><br>
+<span class="t-dim">│</span> URL        <span class="t-dim">:</span> <span class="t-cyan">secure-paypal-login.net</span><br>
+<span class="t-dim">│</span> Prediction <span class="t-dim">:</span> <span class="t-red">PHISHING ⚠</span><br>
+<span class="t-dim">│</span> Risk Score <span class="t-dim">:</span> <span class="t-red">89%</span><br>
+<span class="t-dim">│</span> Threat     <span class="t-dim">:</span> <span class="t-red">HIGH RISK</span><br>
+<span class="t-dim">├──────────────────────────────────────────┤</span><br>
+<span class="t-dim">│</span> <span class="t-orange">INDICATORS DETECTED:</span><br>
+<span class="t-dim">│</span> <span class="t-red">✗</span> Suspicious keyword "paypal"<br>
+<span class="t-dim">│</span> <span class="t-red">✗</span> Hyphen in domain name<br>
+<span class="t-dim">│</span> <span class="t-red">✗</span> No HTTPS encryption<br>
+<span class="t-dim">└──────────────────────────────────────────┘</span><br><br>
+<span class="t-green">⚡ Completed in 312ms</span>
+          </div>
+        </div>
+
+        <!-- Quick Scan -->
+        <div class="scan-box">
+          <div style="font-size:0.72rem;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--text3);margin-bottom:0.75rem;">⚡ Quick Scan</div>
+          <div class="url-wrap">
+            <span class="url-icon">🔗</span>
+            <input class="url-in" type="text" id="qUrl" placeholder="https://example.com" autocomplete="off">
+          </div>
+          <div class="err-msg" id="qErr"></div>
+          <button class="scan-btn" onclick="quickScan()">
+            <div id="qBtnInner" style="display:flex;align-items:center;gap:0.5rem;">🛡 Scan</div>
+          </button>
+          <div class="sample-urls">
+            <div class="s-url" onclick="document.getElementById('qUrl').value=this.textContent">https://www.google.com</div>
+            <div class="s-url" onclick="document.getElementById('qUrl').value=this.textContent">http://secure-paypal-login.verify-now.net</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it Works -->
+<section class="section" style="background:white;">
+  <div class="container">
+    <div class="text-center mb-5">
+      <div class="sec-label">System Capabilities</div>
+      <h2 class="sec-title">How <span>PhishGuard AI</span> Works</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="feat-card">
+          <div class="feat-icon blue">🔍</div>
+          <h6>URL Feature Extraction</h6>
+          <p>15+ URL attributes extracted: length, subdomains, suspicious keywords, IP detection, HTTPS status and more.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="feat-card">
+          <div class="feat-icon orange">🤖</div>
+          <h6>ML Classification</h6>
+          <p>Random Forest, Decision Tree & Logistic Regression trained and compared — best model auto-selected.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="feat-card">
+          <div class="feat-icon red">⚡</div>
+          <h6>Risk Score & Threat Level</h6>
+          <p>Each URL gets a 0–100% phishing probability score mapped to SAFE / SUSPICIOUS / HIGH RISK.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="feat-card">
+          <div class="feat-icon green">📊</div>
+          <h6>Explainable AI</h6>
+          <p>Human-readable explanation of exactly which URL features triggered the phishing classification.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Tech Stack -->
+<section class="section" style="background:var(--bg);padding-top:3rem;padding-bottom:3.5rem;">
+  <div class="container text-center">
+    <div class="sec-label mb-3">Technology Stack</div>
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+      <span class="stack-badge">🐍 Python + Flask</span>
+      <span class="stack-badge">🟢 Node.js + Express</span>
+      <span class="stack-badge">🤖 scikit-learn</span>
+      <span class="stack-badge">🍃 MongoDB</span>
+      <span class="stack-badge">🌲 Random Forest</span>
+      <span class="stack-badge">📊 Chart.js</span>
+      <span class="stack-badge">🅱 Bootstrap 5</span>
+      <span class="stack-badge">🔗 REST API</span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  PhishGuard AI &nbsp;•&nbsp; MCA Final Year Project &nbsp;•&nbsp; <span>AI-Powered Phishing Detection</span><br>
+  Python Flask + Node.js + MongoDB + scikit-learn
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script>
+document.getElementById("qUrl").addEventListener("keydown", e => { if (e.key === "Enter") quickScan(); });
+
+async function quickScan() {
+  const url = document.getElementById("qUrl").value.trim();
+  const errEl = document.getElementById("qErr");
+  errEl.style.display = "none";
+
+  if (!url) { errEl.textContent = "⚠ Please enter a URL"; errEl.style.display = "block"; return; }
+
+  document.getElementById("qBtnInner").innerHTML = '<div class="spinner"></div> Scanning...';
+  document.querySelector(".scan-btn").disabled = true;
+
+  try {
+    const res  = await fetch("http://localhost:3000/api/scan", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url })
+    });
+    const json = await res.json();
+    if (json.success) {
+      sessionStorage.setItem("lastScanResult", JSON.stringify(json.data));
+      window.location.href = "scanner.html#result";
+    } else {
+      errEl.textContent = "⚠ " + (json.error || "Scan failed");
+      errEl.style.display = "block";
+    }
+  } catch(e) {
+    errEl.textContent = "⚠ Cannot reach server. Is Node.js running?";
+    errEl.style.display = "block";
+  } finally {
+    document.getElementById("qBtnInner").innerHTML = '🛡 Scan';
+    document.querySelector(".scan-btn").disabled = false;
+  }
+}
+</script>
+</body>
+</html>

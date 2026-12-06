@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — PhishGuard AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:          #f0f4f8;
+      --surface:     #ffffff;
+      --surface2:    #f8fafc;
+      --border:      #e2e8f0;
+      --text1:       #0f172a;
+      --text2:       #475569;
+      --text3:       #94a3b8;
+      --cyan:        #0284c7;
+      --cyan-light:  #e0f2fe;
+      --green:       #16a34a;
+      --green-light: #dcfce7;
+      --red:         #dc2626;
+      --red-light:   #fee2e2;
+      --orange:      #ea580c;
+      --orange-light:#ffedd5;
+      --shadow:      0 1px 3px rgba(0,0,0,0.08);
+      --shadow-md:   0 4px 16px rgba(0,0,0,0.08);
+      --radius:      12px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text1); min-height: 100vh; }
+
+    .topbar { background: white; border-bottom: 1px solid var(--border); padding: 0.85rem 0; position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow); }
+    .brand { font-size: 1.2rem; font-weight: 800; color: var(--cyan); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; }
+    .brand-badge { background: var(--cyan); color: white; border-radius: 8px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+    .nav-a { font-weight: 500; font-size: 0.875rem; color: var(--text2); padding: 0.4rem 0.85rem; border-radius: 8px; text-decoration: none; transition: all 0.18s; }
+    .nav-a:hover, .nav-a.on { background: var(--cyan-light); color: var(--cyan); }
+
+    .page { padding: 2.5rem 0 5rem; }
+    .pg-title { font-size: 1.65rem; font-weight: 800; }
+    .pg-title span { color: var(--cyan); }
+    .lbl { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text3); margin-bottom: 0.55rem; display: block; }
+
+    /* Stat Cards */
+    .stat-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 1.35rem 1.5rem; position: relative; overflow: hidden; transition: all 0.2s; box-shadow: var(--shadow); }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+    .stat-card::after { content:''; position:absolute; bottom:0; left:0; right:0; height:3px; }
+    .stat-card.c1::after { background: var(--cyan); }
+    .stat-card.c2::after { background: var(--red); }
+    .stat-card.c3::after { background: var(--orange); }
+    .stat-card.c4::after { background: var(--green); }
+    .stat-num { font-size: 2.2rem; font-weight: 800; line-height: 1; margin-bottom: 0.2rem; }
+    .stat-num.c1 { color: var(--cyan); }
+    .stat-num.c2 { color: var(--red); }
+    .stat-num.c3 { color: var(--orange); }
+    .stat-num.c4 { color: var(--green); }
+    .stat-lbl { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); }
+    .stat-icon { position: absolute; right: 1rem; top: 1rem; font-size: 2.2rem; opacity: 0.12; }
+
+    /* Chart Cards */
+    .chart-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 1.35rem 1.5rem; height: 100%; box-shadow: var(--shadow); }
+    .chart-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 1.1rem; color: var(--text1); display: flex; align-items: center; justify-content: space-between; }
+    .chart-title small { font-weight: 400; font-size: 0.75rem; color: var(--text3); }
+    canvas { max-height: 220px; }
+
+    /* Table Card */
+    .tbl-card { background: white; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+    .tbl-head { padding: 1.1rem 1.4rem; border-bottom: 1px solid var(--border); background: var(--surface2); display: flex; justify-content: space-between; align-items: center; }
+    .tbl-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); padding: 0.7rem 1rem; border-bottom: 1px solid var(--border); text-align: left; background: var(--surface2); }
+    td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); color: var(--text1); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface2); }
+    .url-td { font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; color: var(--cyan); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Badges */
+    .mb-phishing   { padding: 0.2rem 0.6rem; border-radius: 100px; font-size: 0.7rem; font-weight: 700; background: var(--red-light);    color: var(--red); }
+    .mb-suspicious { padding: 0.2rem 0.6rem; border-radius: 100px; font-size: 0.7rem; font-weight: 700; background: var(--orange-light); color: var(--orange); }
+    .mb-legitimate { padding: 0.2rem 0.6rem; border-radius: 100px; font-size: 0.7rem; font-weight: 700; background: var(--green-light);  color: var(--green); }
+
+    .tbl-foot { padding: 0.85rem 1.4rem; border-top: 1px solid var(--border); background: var(--surface2); display: flex; justify-content: space-between; align-items: center; }
+    .pg-info { font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--text3); }
+
+    .btn-sm { padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 7px; background: white; color: var(--text2); font-size: 0.78rem; font-weight: 500; cursor: pointer; transition: all 0.18s; }
+    .btn-sm:hover { border-color: var(--cyan); color: var(--cyan); background: var(--cyan-light); }
+    .btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    select.filter { padding: 0.3rem 0.7rem; border: 1px solid var(--border); border-radius: 7px; background: white; color: var(--text2); font-size: 0.78rem; font-weight: 500; cursor: pointer; outline: none; }
+    select.filter:focus { border-color: var(--cyan); }
+
+    .del-btn { padding: 0.2rem 0.55rem; border: 1px solid #fecaca; border-radius: 6px; background: var(--red-light); color: var(--red); font-size: 0.72rem; cursor: pointer; transition: all 0.15s; }
+    .del-btn:hover { background: var(--red); color: white; }
+
+    .empty-row { text-align: center; padding: 2.5rem; color: var(--text3); }
+
+    .prog-inline { display: flex; align-items: center; gap: 0.5rem; min-width: 110px; }
+    .prog-bg-sm { flex: 1; height: 6px; background: var(--border); border-radius: 100px; overflow: hidden; }
+    .prog-fill-sm { height: 100%; border-radius: 100px; }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="topbar">
+  <div class="container d-flex align-items-center justify-content-between">
+    <a class="brand" href="index.html">
+      <div class="brand-badge">🛡</div>
+      PhishGuard AI
+    </a>
+    <div class="d-flex gap-1">
+      <a class="nav-a" href="index.html">Home</a>
+      <a class="nav-a" href="scanner.html">Scanner</a>
+      <a class="nav-a on" href="dashboard.html">Dashboard</a>
+    </div>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="container">
+
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <span class="lbl">Analytics & Threat Intelligence</span>
+        <h1 class="pg-title">Admin <span>Dashboard</span></h1>
+      </div>
+      <button class="btn-sm" onclick="init()">⟳ Refresh</button>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-3"><div class="stat-card c1"><div class="stat-icon">📡</div><div class="stat-num c1" id="sTotal">—</div><div class="stat-lbl">Total Scanned</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card c2"><div class="stat-icon">🔴</div><div class="stat-num c2" id="sPhish">—</div><div class="stat-lbl">Phishing Found</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card c3"><div class="stat-icon">🟡</div><div class="stat-num c3" id="sSusp">—</div><div class="stat-lbl">Suspicious</div></div></div>
+      <div class="col-6 col-md-3"><div class="stat-card c4"><div class="stat-icon">🟢</div><div class="stat-num c4" id="sLegit">—</div><div class="stat-lbl">Legitimate</div></div></div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-4 mb-4">
+      <div class="col-lg-4">
+        <div class="chart-card">
+          <div class="chart-title">Detection Breakdown <small>Pie Chart</small></div>
+          <canvas id="pieChart"></canvas>
+          <div id="pieEmpty" style="display:none;text-align:center;padding:2rem;color:var(--text3);">No data yet. Scan some URLs!</div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="chart-card">
+          <div class="chart-title">Daily Scans <small>Last 7 Days</small></div>
+          <canvas id="barChart"></canvas>
+          <div id="barEmpty" style="display:none;text-align:center;padding:2rem;color:var(--text3);">No data yet</div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="chart-card">
+          <div class="chart-title">Risk Score Trend <small>Last 20 Scans</small></div>
+          <canvas id="lineChart"></canvas>
+          <div id="lineEmpty" style="display:none;text-align:center;padding:2rem;color:var(--text3);">No data yet</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="tbl-card">
+      <div class="tbl-head">
+        <div>
+          <span class="lbl" style="margin-bottom:0.2rem;">Detection Log</span>
+          <div style="font-weight:700;font-size:0.9rem;">Recent Scan History</div>
+        </div>
+        <select class="filter" id="filterSel" onchange="currentPage=1;loadHistory()">
+          <option value="">All Results</option>
+          <option value="phishing">Phishing Only</option>
+          <option value="suspicious">Suspicious Only</option>
+          <option value="legitimate">Legitimate Only</option>
+        </select>
+      </div>
+      <div class="tbl-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>URL</th><th>Prediction</th><th>Risk Score</th><th>Threat Level</th><th>Scanned At</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="tblBody">
+            <tr><td colspan="7" class="empty-row">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tbl-foot">
+        <span class="pg-info" id="pgInfo">—</span>
+        <div class="d-flex gap-2">
+          <button class="btn-sm" id="prevBtn" onclick="changePg(-1)">← Prev</button>
+          <button class="btn-sm" id="nextBtn" onclick="changePg(1)">Next →</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const API = "http://localhost:3000/api";
+let currentPage = 1, totalPages = 1;
+let pieInst, barInst, lineInst;
+
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = "#94a3b8";
+
+function anim(id, target) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  let n = 0;
+  const iv = setInterval(() => {
+    n = Math.min(n + target / 25, target);
+    el.textContent = Math.round(n);
+    if (n >= target) clearInterval(iv);
+  }, 24);
+}
+
+async function loadStats() {
+  try {
+    const res  = await fetch(API + "/dashboard");
+    const json = await res.json();
+    if (!json.success) return;
+
+    const { total, counts, daily, riskTrend } = json.data;
+    anim("sTotal", total || 0);
+    anim("sPhish", counts?.phishing   || 0);
+    anim("sSusp",  counts?.suspicious || 0);
+    anim("sLegit", counts?.legitimate || 0);
+    buildPie(counts);
+    buildBar(daily);
+    buildLine(riskTrend);
+  } catch(e) { console.warn("Stats load failed:", e.message); }
+}
+
+function buildPie(counts) {
+  const c = document.getElementById("pieChart");
+  if (pieInst) pieInst.destroy();
+  const total = (counts?.phishing||0)+(counts?.suspicious||0)+(counts?.legitimate||0);
+  if (!total) { c.style.display="none"; document.getElementById("pieEmpty").style.display="block"; return; }
+
+  pieInst = new Chart(c, {
+    type: "doughnut",
+    data: {
+      labels: ["Phishing", "Suspicious", "Legitimate"],
+      datasets: [{ data: [counts.phishing||0, counts.suspicious||0, counts.legitimate||0],
+        backgroundColor: ["#fca5a5","#fed7aa","#86efac"],
+        borderColor: ["#dc2626","#ea580c","#16a34a"],
+        borderWidth: 2, hoverOffset: 6 }]
+    },
+    options: { plugins: { legend: { position:"bottom", labels:{ padding:14, font:{size:12} } } }, cutout:"62%", animation:{duration:1000} }
+  });
+}
+
+function buildBar(daily) {
+  const c = document.getElementById("barChart");
+  if (barInst) barInst.destroy();
+  if (!daily?.length) { c.style.display="none"; document.getElementById("barEmpty").style.display="block"; return; }
+
+  barInst = new Chart(c, {
+    type: "bar",
+    data: {
+      labels: daily.map(d => { const dt=new Date(d._id); return dt.toLocaleDateString("en-IN",{month:"short",day:"numeric"}); }),
+      datasets: [{ label:"Scans", data: daily.map(d=>d.count), backgroundColor:"rgba(2,132,199,0.2)", borderColor:"#0284c7", borderWidth:2, borderRadius:5 }]
+    },
+    options: { plugins:{legend:{display:false}}, scales:{ y:{beginAtZero:true,ticks:{stepSize:1},grid:{color:"rgba(0,0,0,0.04)"}}, x:{grid:{display:false}} }, animation:{duration:900} }
+  });
+}
+
+function buildLine(trend) {
+  const c = document.getElementById("lineChart");
+  if (lineInst) lineInst.destroy();
+  if (!trend?.length) { c.style.display="none"; document.getElementById("lineEmpty").style.display="block"; return; }
+
+  const rev = [...trend].reverse();
+  lineInst = new Chart(c, {
+    type: "line",
+    data: {
+      labels: rev.map((_,i)=>`#${i+1}`),
+      datasets: [{ label:"Risk %", data: rev.map(r=>+(r.riskScore*100).toFixed(1)),
+        borderColor:"#dc2626", backgroundColor:"rgba(220,38,38,0.07)", borderWidth:2,
+        pointRadius:3, pointBackgroundColor:"#dc2626", fill:true, tension:0.4 }]
+    },
+    options: { plugins:{legend:{display:false}}, scales:{ y:{min:0,max:100,ticks:{callback:v=>v+"%"},grid:{color:"rgba(0,0,0,0.04)"}}, x:{grid:{display:false}} }, animation:{duration:900} }
+  });
+}
+
+async function loadHistory() {
+  const filter = document.getElementById("filterSel").value;
+  const params = new URLSearchParams({ page: currentPage, limit: 15 });
+  if (filter) params.set("prediction", filter);
+
+  try {
+    const res  = await fetch(API + "/history?" + params);
+    const json = await res.json();
+    if (!json.success) return;
+
+    totalPages = json.pagination.pages || 1;
+    const tbody = document.getElementById("tblBody");
+
+    if (!json.data.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="empty-row">No scan records found. <a href="scanner.html" style="color:var(--cyan)">Scan some URLs!</a></td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = json.data.map((s, i) => {
+      const pct   = s.riskPercentage;
+      const color = pct>=61 ? "#dc2626" : pct>=31 ? "#ea580c" : "#16a34a";
+      const thrCls = s.threatLevel==="HIGH RISK" ? "danger" : s.threatLevel==="SUSPICIOUS" ? "warn" : "safe";
+      const thrColor = thrCls==="danger" ? "#dc2626" : thrCls==="warn" ? "#ea580c" : "#16a34a";
+      const thrBg    = thrCls==="danger" ? "#fee2e2"  : thrCls==="warn" ? "#ffedd5"  : "#dcfce7";
+      return `<tr>
+        <td style="color:var(--text3);font-family:'JetBrains Mono',monospace;font-size:0.73rem;">${(currentPage-1)*15+i+1}</td>
+        <td class="url-td" title="${s.url}">${s.url}</td>
+        <td><span class="mb-${s.prediction}">${s.prediction}</span></td>
+        <td>
+          <div class="prog-inline">
+            <div class="prog-bg-sm"><div class="prog-fill-sm" style="width:${pct}%;background:${color}"></div></div>
+            <span style="font-weight:700;font-size:0.82rem;flex-shrink:0;color:${color}">${pct}%</span>
+          </div>
+        </td>
+        <td><span style="padding:0.25rem 0.7rem;border-radius:100px;font-size:0.7rem;font-weight:700;background:${thrBg};color:${thrColor}">${s.threatLevel}</span></td>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:0.73rem;color:var(--text3);">${new Date(s.createdAt).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</td>
+        <td><button class="del-btn" onclick="delRecord('${s._id}')">🗑</button></td>
+      </tr>`;
+    }).join("");
+
+    document.getElementById("pgInfo").textContent = `Page ${currentPage} of ${totalPages} — ${json.pagination.total} records`;
+    document.getElementById("prevBtn").disabled = currentPage <= 1;
+    document.getElementById("nextBtn").disabled = currentPage >= totalPages;
+
+  } catch(e) {
+    document.getElementById("tblBody").innerHTML = `<tr><td colspan="7" class="empty-row">Failed to load. Is the server running?</td></tr>`;
+  }
+}
+
+async function delRecord(id) {
+  if (!confirm("Delete this record?")) return;
+  try {
+    const res = await fetch(API + "/history/" + id, { method: "DELETE" });
+    const json = await res.json();
+    if (json.success) { loadHistory(); loadStats(); }
+  } catch(e) { alert("Delete failed"); }
+}
+
+function changePg(d) {
+  const np = currentPage + d;
+  if (np < 1 || np > totalPages) return;
+  currentPage = np;
+  loadHistory();
+}
+
+function init() { loadStats(); loadHistory(); }
+window.addEventListener("load", () => { init(); setInterval(init, 30000); });
+</script>
+</body>
+</html>
